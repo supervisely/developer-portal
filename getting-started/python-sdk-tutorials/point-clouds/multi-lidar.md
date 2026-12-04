@@ -14,7 +14,7 @@ The `multi_lidar` converter imports a recording made by several lidars (and opti
 The converter is `supervisely.convert.pointcloud_episodes.multi_lidar.multi_lidar_converter.MultiLidarEpisodesConverter`, format name `multi_lidar`. [Auto Import](https://ecosystem.supervisely.com/apps/main-import) detects it, and in Python it runs through `sly.ImportManager`.
 
 {% hint style="info" %}
-The step-by-step guide in the user documentation: [Multi-lidar fusion use case](https://docs.supervisely.com/use-cases/multi-lidar-fusion). The format page for Auto Import users: [Multi-lidar recordings](https://docs.supervisely.com/data-organization/import/import/supported-formats-pointcloud-episodes/multi_lidar).
+The step-by-step guide in the user documentation: [Multi-lidar fusion use case](https://docs.supervisely.com/use-cases/automotive/multi-lidar-fusion). The format page for Auto Import users: [Multi-lidar recordings](https://docs.supervisely.com/import-and-export/import/supported-annotation-formats/pointcloud_episodes/multi_lidar).
 {% endhint %}
 
 <figure><img src="../../../.gitbook/assets/multi-lidar-before-after-merge.jpg" alt="The same moment of a simulated drive seen by the roof lidar alone and by six lidars merged into one 360° point cloud"><figcaption><p>One lidar (left) and six lidars merged into one point cloud in the vehicle frame (right)</p></figcaption></figure>
@@ -273,9 +273,9 @@ The import with `merge_lidars`, `refine_calibration` and `colorize_from_cameras`
 | Lidar | Offset we introduced | Correction reported | Residual before → after |
 | --- | --- | --- | --- |
 | `front_bumper` | pitch +1.5°, z −4 cm | pitch −1.51°, z +4.0 cm | 10.5 → 0.4 cm |
-| `front_left` | yaw +1.2° | yaw −1.20° | → 0.4 cm |
+| `front_left` | yaw +1.2° | yaw −1.20° | 0.6 → 0.4 cm |
 | `rear_right` | roll +0.8°, x +3 cm | roll −0.81°, x −2.8 cm | 4.7 → 0.4 cm |
-| other three lidars | none | within 0.01° | → 0.4 cm |
+| other three lidars | none | within 0.01° | 0.5–1.0 → 0.4 cm |
 
 The residual is the median distance to the other lidars' surfaces; after refinement it is 0.4 cm for every lidar. The fit took about 2 minutes.
 
@@ -442,7 +442,7 @@ for ds in api.dataset.get_list(project.id, recursive=True, include_custom_data=T
 
 ## Related
 
-* [Multi-lidar fusion use case](https://docs.supervisely.com/use-cases/multi-lidar-fusion) (user guide)
-* [Multi-lidar recordings import format](https://docs.supervisely.com/data-organization/import/import/supported-formats-pointcloud-episodes/multi_lidar)
+* [Multi-lidar fusion use case](https://docs.supervisely.com/use-cases/automotive/multi-lidar-fusion) (user guide)
+* [Multi-lidar recordings import format](https://docs.supervisely.com/import-and-export/import/supported-annotation-formats/pointcloud_episodes/multi_lidar)
 * [Point Clouds and Point Cloud Episodes in the SDK](point-clouds-and-episodes.md)
 * [Point Cloud Episode annotation format](../../supervisely-annotation-format/point-cloud-episodes.md)
