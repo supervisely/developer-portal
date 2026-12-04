@@ -13,6 +13,10 @@ You will learn how to:
 
 📗 Everything you need to reproduce [this tutorial is on GitHub](https://github.com/supervisely-ecosystem/tutorial-pointclouds): source code and demo data.
 
+{% hint style="info" %}
+Recorded with several lidars? [Multi-lidar fusion](multi-lidar.md) imports a multi-lidar recording described by one `calibration.json` as point cloud episodes: it merges the lidars into one 360° point cloud, refines their extrinsic calibration and colours the points from the cameras.
+{% endhint %}
+
 ## How to debug this tutorial
 
 **Step 1.** Prepare `~/supervisely.env` file with credentials. [Learn more here.](../../basics-of-authentication.md)
