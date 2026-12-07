@@ -116,7 +116,7 @@ Paths in `calibration.json` are relative to the recording folder: the folder of 
 * **Extrinsics are sensor → vehicle**: `p_vehicle = R · p_sensor + t`. Give either `quaternion_xyzw` (4 numbers in the order **x, y, z, w**, normalised on read) with `translation_m` (3 numbers, metres), or `matrix` (4×4 or 3×4; the rotation must be orthonormal).
 * **Lidar frame.** The frame the lidar's points are in, as stored in its PCD or Parquet file.
 * **Camera frame.** The OpenCV optical frame: x right, y down, z forward (the looking direction).
-* **Intrinsics.** OpenCV pinhole `fx`, `fy`, `cx`, `cy` in pixels. Optional `distortion`: OpenCV coefficients, 4, 5, 8, 12 or 14 numbers (`k1 k2 p1 p2 [k3 [k4 k5 k6 ...]]`). `width` and `height` are optional (read from the image).
+* **Intrinsics.** OpenCV pinhole `fx`, `fy`, `cx`, `cy` in pixels. Optional `distortion`: OpenCV coefficients, 4, 5, 8, 12 or 14 numbers (`k1 k2 p1 p2 [k3 [k4 k5 k6 ...]]`). `width` and `height` are optional: the image size the intrinsics were calibrated at. When the images have another size, `fx`, `cx` and `fy`, `cy` are scaled to it and the import log says so. `fx` and `fy` must be positive.
 
 {% hint style="warning" %}
 Quaternions are written in the order x, y, z, w. scipy's `Rotation.as_quat()` returns this order; if your tool gives w, x, y, z, reorder before writing.
@@ -160,6 +160,7 @@ The table is found automatically as the only `.parquet`/`.csv` in `ego_motion/`,
 * One clock for the whole recording: lidars, cameras and ego motion. Any epoch: Unix time or seconds since the clip start both work.
 * Every time is in `import_options.time_unit`: `s`, `ms`, `us` (default) or `ns`.
 * PCD spin time = file name; image time = file name; Parquet spin time = middle of `spin_start_timestamp` and `spin_end_timestamp`; video frame time = its row in the frame-time table.
+* A time that is blank or not a number (a PCD or image file name, a Parquet spin's start or end, a row of a frame-time table, a point's own time) leaves out what it belongs to. Hidden files (names starting with `.`, such as the `._` files macOS adds to archives) are ignored.
 
 ## Import options
 
@@ -168,11 +169,11 @@ All keys are optional. Unknown keys or wrong types are refused with a message na
 | Key | Default | What it does |
 | --- | --- | --- |
 | `merge_lidars` | `false` | `true`: one episode per recording; every frame is all lidars merged into one 360° point cloud in the vehicle frame. `false`: one episode per lidar, its points as recorded (PCD files uploaded unchanged unless coloured or cut by `max_range_m`). |
-| `refine_calibration` | `false` | `true`: fit each lidar's mount from the recording (where the lidars see the same surfaces) and use the fitted mounts; report the corrections per lidar in the task log, the task output and the dataset's custom data. Needs at least 2 lidars. |
+| `refine_calibration` | `false` | `true`: fit each lidar's mount from the recording (where the lidars see the same surfaces) and use the fitted mounts; report the corrections per lidar in the task log, the task output and the dataset's custom data. Needs at least 2 lidars. Needs vehicle poses covering at least 3 frames: without them the mounts are kept as given and the task log says why. |
 | `colorize_from_cameras` | `false` | `true`: give every point an RGB colour from the cameras (PCD field `rgb`; in the labeling tool, Color mode → RGB). Points no camera sees keep a grey from their intensity. |
 | `time_unit` | `"us"` | Unit of every time in the recording: `s`, `ms`, `us`, `ns`. |
 | `reference_lidar` | first lidar listed | The lidar whose spins set the merged episode's frames (one frame per spin). |
-| `trusted_lidars` | none | Lidars whose given mounts the refinement keeps on average (pins the overall pose). Default: the median correction over all lidars is taken out. |
+| `trusted_lidars` | none | Lidars whose given mounts the refinement holds exactly; the others are fitted to them. Default: the reference lidar is held. |
 | `camera_time_column` | `"timestamp"` | Which column of a video's frame-time table to use. |
 | `colorize_cameras` | all cameras | Names of the cameras used for colouring (the others are still attached as photos). |
 | `max_range_m` | none | Drop points farther than this from their lidar (removes far noise). |
@@ -225,8 +226,9 @@ With `refine_calibration: true`, each lidar's mount is fitted to the other lidar
 * Each lidar's points (2–60 m from it, 30 000 sampled) are aligned to the other lidars' points: in the vehicle frame, ego-motion corrected, thinned on a 0.2 m voxel grid, with normals from 16 neighbours, keeping only planar neighbourhoods.
 * The alignment is point-to-plane ICP: Gauss–Newton, Huber loss at 5 cm, and a weak prior toward the given mount proportional to the number of point pairs.
 * 15 iterations per lidar, 3 rounds over all lidars starting from the one that disagrees most, with shrinking match distances (1 m → 0.15 m).
-* After each round the overall pose is pinned: the mean correction of `trusted_lidars`, or the median correction over all lidars.
-* A lidar whose fit lacks overlap (fewer than 1000 point pairs) or that would move by more than 5° or 50 cm keeps its given mount and is reported as not applied.
+* `trusted_lidars`, or else the reference lidar, are held exactly as given; the other lidars are fitted to them and to each other.
+* A lidar whose fit lacks overlap (fewer than 1000 point pairs), would move by more than 5° or 50 cm, or lines it up worse with the others (its share of points within 5 cm of their surfaces drops by more than 1 point) keeps its given mount and is reported as not applied; the others are then fitted again without it.
+* Without ego motion covering at least 3 frames nothing is refined: the vehicle's movement between the lidars' spins could not be told from a mount error.
 
 Cameras keep their given extrinsics: the refinement fits the lidars to each other.
 
