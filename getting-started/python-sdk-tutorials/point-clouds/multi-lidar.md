@@ -191,12 +191,15 @@ All keys are optional. Unknown keys or wrong types are refused with a message na
   "multi_lidar": {
     "recording": "urban_drive_6_lidars",
     "lidar": null,
+    "time_unit": "s",
+    "frame_times": [0.05, 0.15, "..."],
     "merge_lidars": true,
     "refine_calibration": true,
     "colorize_from_cameras": true,
     "mount_corrections": [
       {"lidar": "...", "roll_deg": 0.0, "pitch_deg": 0.0, "yaw_deg": 0.0, "x_cm": 0.0, "y_cm": 0.0, "z_cm": 0.0,
-       "residual_before_cm": 0.0, "residual_after_cm": 0.0, "applied": true, "note": ""}
+       "aligned_before_pct": {"5cm": 0.0, "10cm": 0.0, "20cm": 0.0},
+       "aligned_after_pct": {"5cm": 0.0, "10cm": 0.0, "20cm": 0.0}, "applied": true, "note": ""}
     ]
   }
 }
@@ -255,10 +258,10 @@ With `refine_calibration: true`, the converter reports one entry per lidar: the 
 | `lidar` | Lidar name. |
 | `roll_deg`, `pitch_deg`, `yaw_deg` | Rotation correction about the vehicle's x, y, z axes, degrees. |
 | `x_cm`, `y_cm`, `z_cm` | Translation correction along the vehicle's x, y, z axes, centimetres. |
-| `residual_before_cm` | Median distance of the lidar's points to the other lidars' surfaces with the given mount, cm. |
-| `residual_after_cm` | The same with the fitted mount, cm. |
+| `aligned_before_pct` | With the given mount: the share (%) of the lidar's points, where the other lidars see a flat surface beside them, that lie within 5, 10 and 20 cm of that surface (keys `5cm`, `10cm`, `20cm`). |
+| `aligned_after_pct` | The same with the mount used in the end. |
 | `applied` | `true` if the fitted mount was used; `false` if the lidar kept its given mount. |
-| `note` | Why a fit was not applied (too little overlap, implausibly large correction). |
+| `note` | Why a fit was not applied: the lidar is held (the reference or a trusted lidar), too little overlap, an implausibly large correction, a worse alignment, or no ego motion. |
 
 ## Example: a simulated drive with six lidars
 
@@ -272,14 +275,14 @@ To test the refinement, **we deliberately offset three mounts** in `calibration.
 
 The import with `merge_lidars`, `refine_calibration` and `colorize_from_cameras` reported:
 
-| Lidar | Offset we introduced | Correction reported | Residual before → after |
+| Lidar | Offset we introduced | Correction reported | Points within 5 cm, before → after |
 | --- | --- | --- | --- |
-| `front_bumper` | pitch +1.5°, z −4 cm | pitch −1.51°, z +4.0 cm | 10.5 → 0.4 cm |
-| `front_left` | yaw +1.2° | yaw −1.20° | 0.6 → 0.4 cm |
-| `rear_right` | roll +0.8°, x +3 cm | roll −0.81°, x −2.8 cm | 4.7 → 0.4 cm |
-| other three lidars | none | within 0.01° | 0.5–1.0 → 0.4 cm |
+| `front_bumper` | pitch +1.5°, z −4 cm | pitch −1.51°, z +3.9 cm | 14% → 92% |
+| `front_left` | yaw +1.2° | yaw −1.20° | 75% → 95% |
+| `rear_right` | roll +0.8°, x +3 cm | roll −0.81°, x −2.8 cm | 54% → 95% |
+| other three lidars | none | within 0.01° (the roof lidar is the reference, held as given) | 77–92% → 92–95% |
 
-The residual is the median distance to the other lidars' surfaces; after refinement it is 0.4 cm for every lidar. The fit took about 2 minutes.
+The share is of each lidar's points that lie within 5 cm of the surfaces the other lidars see; after refinement it is 92–95% for every lidar. The fit took about 2.5 minutes.
 
 Simulation by [CARLA](https://carla.org/), the open-source simulator for autonomous driving research.
 
@@ -423,7 +426,7 @@ importer.upload_dataset(dataset.id)
 for recording, corrections in importer.converter.calibration_reports.items():
     for c in corrections:
         print(recording, c["lidar"], c["roll_deg"], c["pitch_deg"], c["yaw_deg"],
-              c["x_cm"], c["y_cm"], c["z_cm"], c["residual_before_cm"], c["residual_after_cm"], c["applied"])
+              c["x_cm"], c["y_cm"], c["z_cm"], c["aligned_before_pct"], c["aligned_after_pct"], c["applied"])
 ```
 
 `ImportManager(input_data, project_type, team_id=None, labeling_interface=..., upload_as_links=False)` also accepts a list of paths, archives, and Team Files paths. The same report is stored with each imported dataset:
