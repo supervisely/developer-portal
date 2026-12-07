@@ -19,7 +19,7 @@ The step-by-step guide in the user documentation: [Multi-lidar fusion use case](
 
 <figure><img src="../../../.gitbook/assets/multi-lidar-before-after-merge.jpg" alt="The same moment of a simulated drive seen by the roof lidar alone and by six lidars merged into one 360° point cloud"><figcaption><p>One lidar (left) and six lidars merged into one point cloud in the vehicle frame (right)</p></figcaption></figure>
 
-The converter needs a few extra packages (scipy, pyarrow, DracoPy):
+The converter needs a few extra packages (scipy, pyarrow, DracoPy, and python-neo-lzf for compressed PCD files):
 
 ```bash
 pip install "supervisely[multi-lidar]"
