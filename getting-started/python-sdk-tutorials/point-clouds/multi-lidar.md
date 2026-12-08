@@ -1,8 +1,7 @@
 ---
 description: >-
-  Multi-lidar fusion in the Supervisely Python SDK: merge point clouds from multiple lidars into one
-  360° point cloud episode, refine lidar extrinsic calibration from the recording itself and colour
-  the points from the cameras. Format spec of calibration.json, the import options and an SDK example.
+  Merge point clouds from several lidars into one 360° episode, refine lidar
+  calibration from the data and colour points from cameras with the Python SDK.
 ---
 
 # Multi-lidar fusion: merge lidars, refine calibration, colorize points
